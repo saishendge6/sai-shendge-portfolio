@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sai Shendge — Robotics, Product & Content | Pune</title>
+
+  <!-- Google Fonts: Syne (Display), Plus Jakarta Sans (Body), JetBrains Mono (Telemetry/Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- React & ReactDOM (UMD) + Babel for Standalone Execution -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Syne', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#08090c',
+            charcoal: '#11131a',
+            surface: '#161922',
+            amberforge: '#FF6B00',
+            amberglow: '#FFA133',
+            cyanpulse: '#00E5FF',
+            violetlens: '#8B5CF6',
+          },
+          animation: {
+            'slow-pulse': 'pulse 6s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'float-slow': 'floatSlow 7s ease-in-out infinite',
+          },
+          keyframes: {
+            floatSlow: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-10px)' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-canvas: #08090c;
+      --bg-card: #11131a;
+      --accent-amber: #ff6b00;
+      --accent-cyan: #00e5ff;
+      --accent-violet: #8b5cf6;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: #f3f4f6;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Subtle film/sensor grain texture overlay */
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Subtle technical grid background */
+    .tech-grid {
+      background-size: 48px 48px;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    }
+
+    /* Glass panel surface */
+    .glass-panel {
+      background: rgba(17, 19, 26, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Scroll reveal transition */
+    .reveal-section {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal-section.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal-section {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+      .animate-slow-pulse,
+      .animate-float-slow {
+        animation: none;
+      }
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #08090c;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232736;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #ff6b00;
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-gray-100 antialiased selection:bg-amberforge/30 selection:text-amberglow">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    /* =========================================================================
+       VERIFIED PORTFOLIO DATA (SAI SHENDGE — PUNE, INDIA)
+       All content reflects verified roles, projects, links, and local photo slots.
+       ========================================================================= */
+
+    const PROFILE = {
+      name: 'Sai Shendge',
+      location: 'Pune, India',
+      timezone: 'IST · UTC+5:30',
+      roles: [
+        { label: 'Robotics & Hardware', accent: 'amber' },
+        { label: 'Product Management', accent: 'cyan' },
+        { label: 'Content & Filmmaking', accent: 'violet' },
+      ],
+      github: 'https://github.com/saishendge6',
+      linkedin: 'https://www.linkedin.com/in/sai-shendge-15a158386/',
+      photoSlots: {
+        portrait: './assets/IMG_8247.jpg',
+        teamPlanning: './assets/IMG_4791_Original.jpg',
+        workbench: './assets/IMG_5632_Original.jpg',
+      },
+    };
+
+    const PILLARS = [
+      {
+        id: 'robotics',
+        code: '01',
+        title: 'Robotics & Embedded',
+        accent: 'amber',
+        summary:
+          'Hands-on prototyping with Arduino, ESP32, sensor arrays, motor drivers, and bench testing—turning raw circuits and code into moving machines.',
+      },
+      {
+        id: 'product',
+        code: '02',
+        title: 'Product & Leadership',
+        accent: 'cyan',
+        summary:
+          'Leading the Robotics Club at PW Institute of Innovation: coordinating teams, workshops, budgets, component procurement, and campus-wide events.',
+      },
+      {
+        id: 'content',
+        code: '03',
+        title: 'Content & Filmmaking',
+        accent: 'violet',
+        summary:
+          'Directing, shooting, and editing visual stories—from short-form Ganpati filmmaking to event photography, videography, and campus media.',
+      },
+    ];
+
+    const EXPERIENCES = [
+      {
+        id: 'robotics-president',
+        role: 'Robotics Club President',
+        type: 'Leadership Experience',
+        org: 'PW Institute of Innovation · Pune, India',
+        accent: 'amber',
+        highlights: [
+          'Lead and coordinate the institute’s Robotics Club, driving hands-on engineering culture.',
+          'Manage club activities, team coordination, planning, and end-to-end execution.',
+          'Organize robotics events, technical workshops, budgets, and component procurement.',
+          'Co-organized campus robotics events alongside Diwali celebrations and Garba activities.',
+        ],
+      },
+      {
+        id: 'content-volunteer',
+        role: 'Content & Media Volunteer',
+        type: 'Media & Storytelling',
+        org: 'Content Club · PW Institute of Innovation',
+        accent: 'violet',
+        highlights: [
+          'Volunteer in college content creation and campus media production.',
+          'Capture event photography and videography across student initiatives.',
+          'Document campus moments and support visual storytelling and social media content.',
+        ],
+      },
+      {
+        id: 'filmmaking',
+        role: 'Independent Filmmaking & Video Production',
+        type: 'Personal Creative Projects',
+        org: 'Independent Direction & Production',
+        accent: 'violet',
+        highlights: [
+          'Directed and shot a short-form Ganpati video project.',
+          'Handled shot planning, visual storytelling, creative direction, camera work, and editing.',
+          'Experimented with pacing, framing, and creative tools to shape visual narratives.',
+        ],
+      },
+      {
+        id: 'tech-robotics',
+        role: 'Independent Technology & Robotics Projects',
+        type: 'Personal Projects',
+        org: 'Hardware Lab & Software Experiments',
+        accent: 'cyan',
+        highlights: [
+          'Experimenting with Arduino and ESP32-based hardware platforms.',
+          'Exploring embedded systems, sensors, motor control, and physical prototypes.',
+          'Building software and interactive applications alongside hardware builds.',
+        ],
+      },
+    ];
+
+    const PROJECTS = [
+      {
+        id: 'line-follower-rover',
+        title: 'Autonomous Line-Following Rover & Bench Rig',
+        category: 'Robotics',
+        accent: 'amber',
+        tag: 'ARDUINO · C++ · EMBEDDED HARDWARE',
+        photoSlot: './assets/IMG_5632_Original.jpg',
+        photoLabel: 'Workbench & Rover Build',
+        summary:
+          'Four-wheel rover prototype wired with motor driver control, sensor inputs, battery pack power, and serial/IDE debugging on the hardware bench.',
+        contribution:
+          'Hardware assembly, circuit wiring, multimeter diagnostics, motor control logic in C++/Arduino sketch, and iterative bench testing.',
+        stack: ['Arduino Uno', 'C / C++', 'Motor Drivers', 'IR / Line Sensors', 'Multimeter & Soldering'],
+        details: [
+          'Structured motor speed and directional control functions with serial telemetry logging.',
+          'Verified power rails, continuity, and signal behavior directly on the physical workbench.',
+          'Built for iterative sensor calibration and responsive real-time movement.',
+        ],
+        linkLabel: 'Explore GitHub Profile',
+        linkUrl: PROFILE.github,
+      },
+      {
+        id: 'robotics-club-ops',
+        title: 'Robotics Club & Campus Event Operations',
+        category: 'Product & Leadership',
+        accent: 'cyan',
+        tag: 'LEADERSHIP · PROCUREMENT · EVENT OPS',
+        photoSlot: './assets/IMG_4791_Original.jpg',
+        photoLabel: 'Team Planning & Execution',
+        summary:
+          'Coordinating Robotics Club initiatives, technical workshops, component sourcing, and multi-team execution at PW Institute of Innovation.',
+        contribution:
+          'President & coordinator managing timelines, budgets, hardware procurement, team alignment, and event delivery including campus festivals.',
+        stack: ['Team Leadership', 'Budget & Procurement', 'Workshops & Hackathons', 'Event Execution', 'Cross-Club Ops'],
+        details: [
+          'Aligned student builders around clear milestones from initial ideation to live demonstrations.',
+          'Balanced technical workshop preparation with cultural & campus events like Diwali and Garba.',
+          'Focused on practical learning, resource readiness, and collaborative momentum.',
+        ],
+        linkLabel: 'Connect on LinkedIn',
+        linkUrl: PROFILE.linkedin,
+      },
+      {
+        id: 'ganpati-short-film',
+        title: 'Ganpati Short-Form Cinematic Film',
+        category: 'Content & Film',
+        accent: 'violet',
+        tag: 'DIRECTION · CINEMATOGRAPHY · EDIT',
+        photoSlot: './assets/IMG_8247.jpg',
+        photoLabel: 'Visual Direction & Framing',
+        summary:
+          'Short-form visual storytelling centered on festive atmosphere, deliberate shot composition, camera movement, and rhythmic editorial cutting.',
+        contribution:
+          'Directed, planned shots, captured footage, and edited the narrative from concept to final cut.',
+        stack: ['Creative Direction', 'Shot Planning', 'Cinematography', 'Video Editing', 'Visual Storytelling'],
+        details: [
+          'Crafted visual sequences that balance ambient light, human energy, and concise pacing.',
+          'Connected independent filmmaking instincts with Content Club photography and videography.',
+          'Designed for strong emotional resonance in short-form viewing formats.',
+        ],
+        linkLabel: 'View LinkedIn Profile',
+        linkUrl: PROFILE.linkedin,
+      },
+      {
+        id: 'esp32-embedded-playground',
+        title: 'ESP32 & Embedded Systems Playground',
+        category: 'Robotics',
+        accent: 'cyan',
+        tag: 'ESP32 · SENSORS · INTERACTIVE SOFTWARE',
+        photoSlot: './assets/IMG_5632_Original.jpg',
+        photoLabel: 'Embedded & Software Prototyping',
+        summary:
+          'Ongoing hardware and software experimentation combining microcontrollers, sensor data, and interactive applications.',
+        contribution:
+          'Prototyping microcontroller setups, testing sensor responses, and connecting physical experiments with code.',
+        stack: ['ESP32', 'Arduino', 'Embedded Systems', 'Sensors & Actuators', 'Interactive Software'],
+        details: [
+          'Rapidly tests hardware hypotheses before scaling into larger multi-part builds.',
+          'Bridges low-level physical inputs with clean software behavior.',
+          'Evolves continuously through hands-on experimentation and learning.',
+        ],
+        linkLabel: 'See Code on GitHub',
+        linkUrl: PROFILE.github,
+      },
+    ];
+
+    const SKILL_CLUSTERS = [
+      {
+        id: 'robotics-hw',
+        title: 'Robotics & Hardware',
+        accent: 'amber',
+        subtitle: 'Physical computing, circuits, and lab prototyping',
+        items: [
+          'Arduino',
+          'ESP32',
+          'Embedded Systems',
+          'Robotics Prototyping',
+          'Sensors & Actuators',
+          'Motor Control',
+          'Circuit Wiring & Testing',
+          'Multimeter Diagnostics',
+        ],
+      },
+      {
+        id: 'product-lead',
+        title: 'Product & Leadership',
+        accent: 'cyan',
+        subtitle: 'Execution, alignment, budgets, and community building',
+        items: [
+          'Club & Team Leadership',
+          'Project Planning & Execution',
+          'Budget Coordination',
+          'Component Procurement',
+          'Workshop & Event Ops',
+          'Stakeholder & Team Alignment',
+        ],
+      },
+      {
+        id: 'content-film',
+        title: 'Content & Filmmaking',
+        accent: 'violet',
+        subtitle: 'Visual direction, camera craft, and narrative pacing',
+        items: [
+          'Creative Direction',
+          'Short-Form Filmmaking',
+          'Shot Planning',
+          'Event Photography',
+          'Event Videography',
+          'Video Editing & Storytelling',
+          'Social Media Content',
+        ],
+      },
+      {
+        id: 'software-dev',
+        title: 'Software & Tools',
+        accent: 'cyan',
+        subtitle: 'Code, hardware tooling, and interactive builds',
+        items: [
+          'C / C++ (Embedded)',
+          'Arduino IDE',
+          'Interactive Applications',
+          'Software Experimentation',
+          'Git & GitHub',
+        ],
+      },
+    ];
+
+    /* =========================================================================
+       HELPER: ACCENT TOKEN MAPPER
+       ========================================================================= */
+    const accentStyles = {
+      amber: {
+        text: 'text-amberforge',
+        softText: 'text-amberglow',
+        border: 'border-amberforge/40',
+        hoverBorder: 'hover:border-amberforge/70',
+        bgSoft: 'bg-amberforge/10',
+        pill: 'bg-amberforge/10 text-amberglow border-amberforge/30',
+        dot: 'bg-amberforge',
+        glow: 'shadow-[0_0_30px_-8px_rgba(255,107,0,0.45)]',
+      },
+      cyan: {
+        text: 'text-cyanpulse',
+        softText: 'text-cyan-300',
+        border: 'border-cyanpulse/40',
+        hoverBorder: 'hover:border-cyanpulse/70',
+        bgSoft: 'bg-cyanpulse/10',
+        pill: 'bg-cyanpulse/10 text-cyan-200 border-cyanpulse/30',
+        dot: 'bg-cyanpulse',
+        glow: 'shadow-[0_0_30px_-8px_rgba(0,229,255,0.38)]',
+      },
+      violet: {
+        text: 'text-violetlens',
+        softText: 'text-violet-300',
+        border: 'border-violetlens/40',
+        hoverBorder: 'hover:border-violetlens/70',
+        bgSoft: 'bg-violetlens/10',
+        pill: 'bg-violetlens/10 text-violet-200 border-violetlens/30',
+        dot: 'bg-violetlens',
+        glow: 'shadow-[0_0_30px_-8px_rgba(139,92,246,0.42)]',
+      },
+    };
+
+    /* =========================================================================
+       CUSTOM PHOTO-READY FRAME COMPONENT
+       Renders a rich atmospheric SVG/telemetry frame when local image files
+       aren't yet present in the preview sandbox, and seamlessly displays the
+       real photograph once placed in ./assets/... on Vercel/local build.
+       ========================================================================= */
+    function VisualFrame({ src, caption, variant = 'portrait', className = '' }) {
+      const [imgLoaded, setImgLoaded] = useState(false);
+
+      return (
+        <div
+          className={`relative overflow-hidden rounded-2xl border border-white/10 bg-charcoal group ${className}`}
+        >
+          {/* Real image when available */}
+          <img
+            src={src}
+            alt={caption}
+            loading="lazy"
+            onLoad={() => setImgLoaded(true)}
+            onError={() => setImgLoaded(false)}
+            className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 ${
+              imgLoaded ? 'opacity-100' : 'opacity-0 pointer-events-none absolute inset-0'
+            }`}
+          />
+
+          {/* Atmospheric fallback art + photo slot indicator */}
+          {!imgLoaded && (
+            <div className="relative w-full h-full min-h-[260px] flex flex-col justify-between p-5 bg-gradient-to-br from-[#141824] via-[#0c0e14] to-[#17111e]">
+              {/* Decorative SVG scene per variant */}
+              {variant === 'portrait' && (
+                <svg
+                  viewBox="0 0 400 440"
+                  className="absolute inset-0 w-full h-full opacity-45"
+                  fill="none"
+                >
+                  <defs>
+                    <radialGradient id="amberOrb" cx="50%" cy="38%" r="45%">
+                      <stop offset="0%" stopColor="#FF6B00" stopOpacity="0.45" />
+                      <stop offset="60%" stopColor="#8B5CF6" stopOpacity="0.14" />
+                      <stop offset="100%" stopColor="#08090C" stopOpacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <circle cx="200" cy="175" r="165" fill="url(#amberOrb)" />
+                  <circle cx="200" cy="155" r="56" stroke="#FFA133" strokeOpacity="0.45" strokeWidth="1.5" strokeDasharray="4 6" />
+                  <path
+                    d="M115 340C115 282 152 245 200 245C248 245 285 282 285 340"
+                    stroke="#E5E7EB"
+                    strokeOpacity="0.28"
+                    strokeWidth="1.75"
+                  />
+                  <rect x="64" y="54" width="272" height="332" rx="14" stroke="white" strokeOpacity="0.08" />
+                </svg>
+              )}
+
+              {variant === 'workbench' && (
+                <svg
+                  viewBox="0 0 480 300"
+                  className="absolute inset-0 w-full h-full opacity-45"
+                  fill="none"
+                >
+                  <path d="M40 240H440" stroke="#FF6B00" strokeOpacity="0.25" strokeWidth="1" strokeDasharray="6 6" />
+                  <rect x="75" y="75" width="130" height="86" rx="8" stroke="#00E5FF" strokeOpacity="0.4" />
+                  <rect x="245" y="105" width="150" height="96" rx="10" stroke="#FF6B00" strokeOpacity="0.45" />
+                  <circle cx="285" cy="153" r="18" stroke="#FFA133" strokeOpacity="0.6" />
+                  <circle cx="355" cy="153" r="18" stroke="#FFA133" strokeOpacity="0.6" />
+                  <path d="M140 161V215H245" stroke="#00E5FF" strokeOpacity="0.35" strokeWidth="1.2" />
+                </svg>
+              )}
+
+              {variant === 'team' && (
+                <svg
+                  viewBox="0 0 480 300"
+                  className="absolute inset-0 w-full h-full opacity-45"
+                  fill="none"
+                >
+                  <circle cx="150" cy="135" r="46" stroke="#00E5FF" strokeOpacity="0.35" />
+                  <circle cx="240" cy="115" r="54" stroke="#FF6B00" strokeOpacity="0.4" />
+                  <circle cx="330" cy="145" r="44" stroke="#8B5CF6" strokeOpacity="0.4" />
+                  <path d="M150 181L240 169L330 189" stroke="white" strokeOpacity="0.2" strokeDasharray="3 5" />
+                </svg>
+              )}
+
+              {variant === 'film' && (
+                <svg
+                  viewBox="0 0 480 300"
+                  className="absolute inset-0 w-full h-full opacity-45"
+                  fill="none"
+                >
+                  <rect x="44" y="42" width="392" height="216" rx="8" stroke="#8B5CF6" strokeOpacity="0.45" />
+                  <line x1="44" y1="84" x2="436" y2="84" stroke="white" strokeOpacity="0.08" />
+                  <line x1="44" y1="216" x2="436" y2="216" stroke="white" strokeOpacity="0.08" />
+                  <circle cx="240" cy="150" r="48" stroke="#FFA133" strokeOpacity="0.35" strokeDasharray="5 5" />
+                </svg>
+              )}
+
+              {/* Top telemetry badge */}
+              <div className="relative z-10 flex items-center justify-between text-[11px] font-mono text-gray-400">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 border border-white/10">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amberforge animate-pulse" />
+                  ASSET SLOT · {src.replace('./', '')}
+                </span>
+                <span className="text-gray-500">PUNE · RAW</span>
+              </div>
+
+              {/* Bottom caption */}
+              <div className="relative z-10">
+                <p className="font-mono text-xs uppercase tracking-wider text-amberglow/90 mb-1">
+                  {caption}
+                </p>
+                <p className="text-xs text-gray-400 leading-relaxed">
+                  Drop your photo at <code className="text-gray-200 font-mono">{src}</code> when exporting to render automatically.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Subtle gradient vignette */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-obsidian/85 via-transparent to-transparent" />
+        </div>
+      );
+    }
+
+    /* =========================================================================
+       INTERACTIVE BACKGROUND CANVAS (SUBTLE PARTICLE & GRID CONSTELLATION)
+       ========================================================================= */
+    function AmbientFieldCanvas() {
+      const canvasRef = useRef(null);
+      const pointerRef = useRef({ x: -9999, y: -9999 });
+
+      useEffect(() => {
+        const prefersReduced =
+          window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReduced) return;
+
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        let animId;
+        let width = (canvas.width = window.innerWidth);
+        let height = (canvas.height = window.innerHeight);
+
+        const count = Math.min(46, Math.max(18, Math.floor((width * height) / 36000)));
+        const colors = ['rgba(255, 107, 0, 0.55)', 'rgba(0, 229, 255, 0.45)', 'rgba(139, 92, 246, 0.45)'];
+
+        const particles = Array.from({ length: count }, (_, idx) => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: (Math.random() - 0.5) * 0.35,
+          r: Math.random() * 1.8 + 0.8,
+          color: colors[idx % colors.length],
+        }));
+
+        const handleResize = () => {
+          if (!canvas) return;
+          width = canvas.width = window.innerWidth;
+          height = canvas.height = window.innerHeight;
+        };
+
+        const handleMouseMove = (e) => {
+          pointerRef.current = { x: e.clientX, y: e.clientY };
+        };
+
+        window.addEventListener('resize', handleResize);
+        window.addEventListener('mousemove', handleMouseMove, { passive: true });
+
+        const render = () => {
+          ctx.clearRect(0, 0, width, height);
+          const { x: mx, y: my } = pointerRef.current;
+
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+
+            // Gentle pointer repulsion
+            const dx = p.x - mx;
+            const dy = p.y - my;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 130 && dist > 0.1) {
+              p.x += (dx / dist) * 0.7;
+              p.y += (dy / dist) * 0.7;
+            }
+
+            if (p.x < 0) p.x = width;
+            if (p.x > width) p.x = 0;
+            if (p.y < 0) p.y = height;
+            if (p.y > height) p.y = 0;
+
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.fill();
+
+            // Subtle nearby connections
+            for (let j = i + 1; j < particles.length; j++) {
+              const q = particles[j];
+              const d = Math.hypot(p.x - q.x, p.y - q.y);
+              if (d < 110) {
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(q.x, q.y);
+                ctx.strokeStyle = `rgba(255, 255, 255, ${0.045 * (1 - d / 110)})`;
+                ctx.lineWidth = 0.75;
+                ctx.stroke();
+              }
+            }
+          }
+
+          animId = requestAnimationFrame(render);
+        };
+
+        render();
+
+        return () => {
+          cancelAnimationFrame(animId);
+          window.removeEventListener('resize', handleResize);
+          window.removeEventListener('mousemove', handleMouseMove);
+        };
+      }, []);
+
+      return (
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="fixed inset-0 pointer-events-none z-0 opacity-75"
+        />
+      );
+    }
+
+    /* =========================================================================
+       CUSTOM SMOOTH CURSOR (DESKTOP FINE POINTER ONLY)
+       ========================================================================= */
+    function CustomCursor({ activeLabel }) {
+      const [pos, setPos] = useState({ x: -100, y: -100 });
+      const [ringPos, setRingPos] = useState({ x: -100, y: -100 });
+      const [enabled, setEnabled] = useState(false);
+
+      useEffect(() => {
+        const isFinePointer =
+          window.matchMedia &&
+          window.matchMedia('(pointer: fine)').matches &&
+          !(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+        setEnabled(isFinePointer);
+        if (!isFinePointer) return;
+
+        let targetX = -100;
+        let targetY = -100;
+        let curX = -100;
+        let curY = -100;
+        let raf;
+
+        const onMove = (e) => {
+          targetX = e.clientX;
+          targetY = e.clientY;
+          setPos({ x: targetX, y: targetY });
+        };
+
+        const follow = () => {
+          curX += (targetX - curX) * 0.16;
+          curY += (targetY - curY) * 0.16;
+          setRingPos({ x: curX, y: curY });
+          raf = requestAnimationFrame(follow);
+        };
+
+        window.addEventListener('mousemove', onMove, { passive: true });
+        raf = requestAnimationFrame(follow);
+
+        return () => {
+          window.removeEventListener('mousemove', onMove);
+          cancelAnimationFrame(raf);
+        };
+      }, []);
+
+      if (!enabled) return null;
+
+      return (
+        <>
+          <div
+            aria-hidden="true"
+            style={{ transform: `translate3d(${pos.x - 4}px, ${pos.y - 4}px, 0)` }}
+            className="fixed top-0 left-0 w-2 h-2 rounded-full bg-amberforge pointer-events-none z-[80] transition-transform duration-75"
+          />
+          <div
+            aria-hidden="true"
+            style={{
+              transform: `translate3d(${ringPos.x - (activeLabel ? 36 : 18)}px, ${
+                ringPos.y - (activeLabel ? 16 : 18)
+              }px, 0)`,
+            }}
+            className={`fixed top-0 left-0 pointer-events-none z-[79] flex items-center justify-center rounded-full border transition-all duration-200 ${
+              activeLabel
+                ? 'h-8 px-3 bg-amberforge/15 border-amberforge text-[10px] font-mono uppercase tracking-wider text-amberglow'
+                : 'w-9 h-9 border-white/25'
+            }`}
+          >
+            {activeLabel || ''}
+          </div>
+        </>
+      );
+    }
+
+    /* =========================================================================
+       SCROLL PROGRESS BAR
+       ========================================================================= */
+    function ScrollProgress() {
+      const [progress, setProgress] = useState(0);
+
+      useEffect(() => {
+        const updateProgress = () => {
+          const scrollTop = window.scrollY;
+          const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+          setProgress(pct);
+        };
+
+        window.addEventListener('scroll', updateProgress, { passive: true });
+        updateProgress();
+        return () => window.removeEventListener('scroll', updateProgress);
+      }, []);
+
+      return (
+        <div className="fixed top-0 left-0 right-0 h-[2px] bg-white/5 z-50 pointer-events-none">
+          <div
+            className="h-full bg-gradient-to-r from-amberforge via-cyanpulse to-violetlens transition-[width] duration-150"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      );
+    }
+
+    /* =========================================================================
+       PROJECT DETAIL DRAWER / MODAL
+       ========================================================================= */
+    function ProjectModal({ project, onClose }) {
+      useEffect(() => {
+        if (!project) return;
+        const onKeyDown = (e) => {
+          if (e.key === 'Escape') onClose();
+        };
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', onKeyDown);
+        return () => {
+          document.body.style.overflow = '';
+          window.removeEventListener('keydown', onKeyDown);
+        };
+      }, [project, onClose]);
+
+      if (!project) return null;
+      const styles = accentStyles[project.accent] || accentStyles.amber;
+
+      return (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="project-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md"
+          onClick={onClose}
+        >
+          <div
+            className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl glass-panel border border-white/15 p-6 sm:p-8 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 mb-6">
+              <div>
+                <span className={`inline-block font-mono text-xs uppercase tracking-widest px-3 py-1 rounded-full border ${styles.pill} mb-3`}>
+                  {project.tag}
+                </span>
+                <h3 id="project-modal-title" className="font-display text-2xl sm:text-3xl font-bold text-white">
+                  {project.title}
+                </h3>
+              </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close project details"
+                className="shrink-0 w-10 h-10 rounded-full border border-white/15 bg-white/5 hover:bg-white/15 flex items-center justify-center text-gray-300 hover:text-white transition"
+              >
+                ✕
+              </button>
+            </div>
+
+            <VisualFrame
+              src={project.photoSlot}
+              caption={project.photoLabel}
+              variant={
+                project.category === 'Robotics'
+                  ? 'workbench'
+                  : project.category === 'Content & Film'
+                  ? 'film'
+                  : 'team'
+              }
+              className="h-56 sm:h-64 mb-6"
+            />
+
+            <div className="space-y-5 text-sm sm:text-base text-gray-300 leading-relaxed">
+              <div>
+                <h4 className="font-mono text-xs uppercase tracking-wider text-gray-400 mb-1.5">
+                  Overview
+                </h4>
+                <p>{project.summary}</p>
+              </div>
+
+              <div>
+                <h4 className="font-mono text-xs uppercase tracking-wider text-gray-400 mb-1.5">
+                  Role & Contribution
+                </h4>
+                <p>{project.contribution}</p>
+              </div>
+
+              <div>
+                <h4 className="font-mono text-xs uppercase tracking-wider text-gray-400 mb-2">
+                  Key Highlights
+                </h4>
+                <ul className="space-y-2">
+                  {project.details.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5 text-gray-300">
+                      <span className={`mt-2 w-1.5 h-1.5 rounded-full shrink-0 ${styles.dot}`} />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <h4 className="font-mono text-xs uppercase tracking-wider text-gray-400 mb-2">
+                  Stack & Disciplines
+                </h4>
+                <div className="flex flex-wrap gap-2">
+                  {project.stack.map((tech) => (
+                    <span
+                      key={tech}
+                      className="px-3 py-1 rounded-lg bg-white/5 border border-white/10 font-mono text-xs text-gray-200"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
+              <a
+                href={project.linkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amberforge hover:bg-amberglow text-black font-semibold text-sm transition"
+              >
+                <span>{project.linkLabel}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2.5 rounded-xl border border-white/15 text-sm text-gray-300 hover:text-white hover:bg-white/5 transition"
+              >
+                Back to Portfolio
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* =========================================================================
+       MAIN APPLICATION COMPONENT
+       ========================================================================= */
+    function App() {
+      const [activeRoleIdx, setActiveRoleIdx] = useState(0);
+      const [selectedCategory, setSelectedCategory] = useState('All');
+      const [activeSkillTab, setActiveSkillTab] = useState('all');
+      const [activeProject, setActiveProject] = useState(null);
+      const [cursorLabel, setCursorLabel] = useState('');
+      const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+      const [copiedStatus, setCopiedStatus] = useState(false);
+
+      // Rotate role headline smoothly
+      useEffect(() => {
+        const prefersReduced =
+          window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReduced) return;
+
+        const timer = setInterval(() => {
+          setActiveRoleIdx((prev) => (prev + 1) % PROFILE.roles.length);
+        }, 2800);
+
+        return () => clearInterval(timer);
+      }, []);
+
+      // Scroll reveal observer for sections
+      useEffect(() => {
+        const sections = document.querySelectorAll('.reveal-section');
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.12 }
+        );
+
+        sections.forEach((sec) => observer.observe(sec));
+        return () => observer.disconnect();
+      }, []);
+
+      const categories = ['All', 'Robotics', 'Product & Leadership', 'Content & Film'];
+
+      const filteredProjects = useMemo(() => {
+        if (selectedCategory === 'All') return PROJECTS;
+        return PROJECTS.filter((p) => p.category === selectedCategory);
+      }, [selectedCategory]);
+
+      const visibleSkillClusters = useMemo(() => {
+        if (activeSkillTab === 'all') return SKILL_CLUSTERS;
+        return SKILL_CLUSTERS.filter((c) => c.id === activeSkillTab);
+      }, [activeSkillTab]);
+
+      const currentRole = PROFILE.roles[activeRoleIdx];
+
+      const handleShareLinks = async () => {
+        const summary = `${PROFILE.name} — ${PROFILE.location}\nGitHub: ${PROFILE.github}\nLinkedIn: ${PROFILE.linkedin}`;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(summary);
+          }
+        } catch {
+          // Fallback safely ignored in sandboxed contexts
+        }
+        setCopiedStatus(true);
+        setTimeout(() => setCopiedStatus(false), 2600);
+      };
+
+      const navLinks = [
+        { label: 'About', href: '#about' },
+        { label: 'Projects', href: '#projects' },
+        { label: 'Experience', href: '#experience' },
+        { label: 'Skills', href: '#skills' },
+        { label: 'Contact', href: '#contact' },
+      ];
+
+      return (
+        <div className="min-h-screen bg-obsidian text-gray-100 relative tech-grid">
+          {/* Subtle Film/Sensor Noise & Ambient Particle Constellation */}
+          <div className="noise-overlay" aria-hidden="true" />
+          <AmbientFieldCanvas />
+          <ScrollProgress />
+          <CustomCursor activeLabel={cursorLabel} />
+
+          {/* Top Atmospheric Glows */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed -top-40 left-1/4 w-[460px] h-[460px] rounded-full bg-amberforge/10 blur-[140px] z-0"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed top-1/3 -right-32 w-[420px] h-[420px] rounded-full bg-cyanpulse/10 blur-[140px] z-0"
+          />
+
+          {/* =================================================================
+              NAVIGATION HEADER
+             ================================================================= */}
+          <header className="sticky top-0 z-40 border-b border-white/10 bg-obsidian/80 backdrop-blur-xl">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between">
+              <a
+                href="#top"
+                onMouseEnter={() => setCursorLabel('HOME')}
+                onMouseLeave={() => setCursorLabel('')}
+                className="flex items-center gap-3 group"
+              >
+                <span className="w-2.5 h-2.5 rounded-full bg-amberforge group-hover:scale-125 transition-transform" />
+                <span className="font-display font-bold tracking-tight text-base sm:text-lg text-white">
+                  SAI SHENDGE
+                </span>
+                <span className="hidden md:inline-block font-mono text-[11px] text-gray-400 border-l border-white/15 pl-3">
+                  PUNE, IN
+                </span>
+              </a>
+
+              {/* Desktop Navigation */}
+              <nav aria-label="Primary Navigation" className="hidden md:flex items-center gap-7">
+                {navLinks.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onMouseEnter={() => setCursorLabel('GO')}
+                    onMouseLeave={() => setCursorLabel('')}
+                    className="text-sm text-gray-300 hover:text-white transition relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 hover:after:w-full after:h-[1.5px] after:bg-amberforge after:transition-all"
+                  >
+                    {item.label}
+                  </a>
+                ))}
+              </nav>
+
+              {/* Desktop External Actions */}
+              <div className="hidden md:flex items-center gap-2.5">
+                <a
+                  href={PROFILE.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 font-mono text-xs text-gray-200 transition"
+                >
+                  GitHub ↗
+                </a>
+                <a
+                  href={PROFILE.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-1.5 rounded-lg bg-amberforge hover:bg-amberglow font-mono text-xs font-semibold text-black transition"
+                >
+                  LinkedIn ↗
+                </a>
+              </div>
+
+              {/* Mobile Hamburger Toggle */}
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((o) => !o)}
+                aria-expanded={mobileMenuOpen}
+                aria-label="Toggle navigation menu"
+                className="md:hidden w-10 h-10 rounded-lg border border-white/15 bg-white/5 flex items-center justify-center text-gray-200"
+              >
+                {mobileMenuOpen ? '✕' : '☰'}
+              </button>
+            </div>
+
+            {/* Mobile Dropdown Menu */}
+            {mobileMenuOpen && (
+              <div className="md:hidden border-t border-white/10 bg-charcoal/95 backdrop-blur-xl px-4 py-4 space-y-3">
+                {navLinks.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block py-2 text-sm font-medium text-gray-200 hover:text-amberglow"
+                  >
+                    {item.label}
+                  </a>
+                ))}
+                <div className="pt-2 flex items-center gap-3">
+                  <a
+                    href={PROFILE.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 text-center py-2 rounded-lg border border-white/15 font-mono text-xs text-gray-200"
+                  >
+                    GitHub ↗
+                  </a>
+                  <a
+                    href={PROFILE.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 text-center py-2 rounded-lg bg-amberforge font-mono text-xs font-semibold text-black"
+                  >
+                    LinkedIn ↗
+                  </a>
+                </div>
+              </div>
+            )}
+          </header>
+
+          {/* =================================================================
+              MAIN CONTENT
+             ================================================================= */}
+          <main id="top" className="relative z-10">
+            {/* ---------------------------------------------------------------
+                1. HERO SECTION
+               --------------------------------------------------------------- */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-12 pb-20 sm:pt-16 lg:pt-20 lg:pb-28">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                {/* Left Column: Kinetic Identity & Headline */}
+                <div className="lg:col-span-7 space-y-6">
+                  <div className="inline-flex flex-wrap items-center gap-2.5 px-3.5 py-1.5 rounded-full glass-panel text-xs font-mono text-gray-300">
+                    <span className="w-2 h-2 rounded-full bg-amberforge animate-pulse" />
+                    <span>{PROFILE.location}</span>
+                    <span className="text-white/20">•</span>
+                    <span className="text-cyanpulse">ROBOTICS · PRODUCT · CONTENT</span>
+                  </div>
+
+                  <h1 className="font-display text-5xl sm:text-6xl xl:text-7xl font-extrabold tracking-tight leading-[0.98] text-white">
+                    Sai Shendge
+                    <span className="block mt-2 text-2xl sm:text-4xl font-bold tracking-normal text-gray-300">
+                      Building hardware.{' '}
+                      <span className="text-transparent bg-clip-text bg-gradient-to-r from-amberforge via-amberglow to-cyanpulse">
+                        Leading teams.
+                      </span>{' '}
+                      Framing stories.
+                    </span>
+                  </h1>
+
+                  {/* Live Role Switcher Pill Bar */}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span className="font-mono text-xs text-gray-400 mr-1">FOCUS:</span>
+                    {PROFILE.roles.map((r, idx) => {
+                      const active = idx === activeRoleIdx;
+                      const st = accentStyles[r.accent];
+                      return (
+                        <button
+                          key={r.label}
+                          type="button"
+                          onClick={() => setActiveRoleIdx(idx)}
+                          className={`px-3.5 py-1.5 rounded-full font-mono text-xs border transition ${
+                            active
+                              ? `${st.pill} shadow-sm scale-[1.02]`
+                              : 'bg-white/5 border-white/10 text-gray-400 hover:text-gray-200'
+                          }`}
+                        >
+                          {r.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <p className="text-base sm:text-lg text-gray-300 max-w-2xl leading-relaxed">
+                    Multidisciplinary builder in Pune working across{' '}
+                    <span className="text-white font-medium">Arduino &amp; ESP32 robotics</span>,{' '}
+                    <span className="text-white font-medium">Robotics Club leadership &amp; operations</span> at
+                    PW Institute of Innovation, and{' '}
+                    <span className="text-white font-medium">short-form filmmaking &amp; campus media</span>.
+                  </p>
+
+                  {/* Primary CTAs */}
+                  <div className="flex flex-wrap items-center gap-4 pt-2">
+                    <a
+                      href="#projects"
+                      onMouseEnter={() => setCursorLabel('EXPLORE')}
+                      onMouseLeave={() => setCursorLabel('')}
+                      className="px-6 py-3.5 rounded-xl bg-amberforge hover:bg-amberglow text-black font-semibold text-sm transition shadow-[0_10px_30px_-10px_rgba(255,107,0,0.65)]"
+                    >
+                      Explore Work &amp; Projects ↓
+                    </a>
+                    <a
+                      href={PROFILE.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-5 py-3.5 rounded-xl glass-panel hover:bg-white/10 text-white font-medium text-sm border border-white/15 transition"
+                    >
+                      GitHub ↗
+                    </a>
+                    <a
+                      href={PROFILE.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-5 py-3.5 rounded-xl glass-panel hover:bg-white/10 text-white font-medium text-sm border border-white/15 transition"
+                    >
+                      LinkedIn ↗
+                    </a>
+                  </div>
+
+                  {/* Subtle Scroll Indicator */}
+                  <div className="pt-6 flex items-center gap-3 text-xs font-mono text-gray-400">
+                    <span className="w-[1px] h-8 bg-gradient-to-b from-amberforge to-transparent" />
+                    <span>Scroll to inspect builds, leadership &amp; visual work</span>
+                  </div>
+                </div>
+
+                {/* Right Column: Visual Showcase Frame + Active Role Card */}
+                <div className="lg:col-span-5 space-y-4">
+                  <VisualFrame
+                    src={PROFILE.photoSlots.portrait}
+                    caption="Sai Shendge · Editorial Portrait"
+                    variant="portrait"
+                    className="h-[360px] sm:h-[420px] shadow-2xl"
+                  />
+
+                  <div className="glass-panel rounded-2xl p-4 border border-white/10 flex items-center justify-between gap-4">
+                    <div>
+                      <p className="font-mono text-[11px] uppercase tracking-wider text-gray-400">
+                        Active Track
+                      </p>
+                      <p className="font-display font-bold text-base text-white mt-0.5">
+                        {currentRole.label}
+                      </p>
+                    </div>
+                    <span
+                      className={`px-3 py-1 rounded-full font-mono text-xs border ${
+                        accentStyles[currentRole.accent].pill
+                      }`}
+                    >
+                      PUNE · {PROFILE.timezone}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* ---------------------------------------------------------------
+                2. ABOUT ME SECTION (WRITTEN IN SAI'S VOICE)
+               --------------------------------------------------------------- */}
+            <section
+              id="about"
+              className="reveal-section max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-16 lg:py-24 border-t border-white/10"
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+                <div className="lg:col-span-5 space-y-4">
+                  <p className="font-mono text-xs uppercase tracking-widest text-amberforge">
+                    01 / ABOUT &amp; IDENTITY
+                  </p>
+                  <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight">
+                    Engineering motion, coordinating teams, capturing moments.
+                  </h2>
+                  <p className="text-gray-300 leading-relaxed">
+                    I’m Sai Shendge from Pune. I like bridging physical hardware, structured team
+                    execution, and visual storytelling—whether I’m wiring up an Arduino or ESP32 circuit,
+                    planning club workshops and budgets as Robotics Club President at PW Institute of
+                    Innovation, or shooting and editing short-form film and campus media.
+                  </p>
+
+                  <div className="grid grid-cols-2 gap-3 pt-2">
+                    <VisualFrame
+                      src={PROFILE.photoSlots.workbench}
+                      caption="Hardware Workbench"
+                      variant="workbench"
+                      className="h-36"
+                    />
+                    <VisualFrame
+                      src={PROFILE.photoSlots.teamPlanning}
+                      caption="Team Coordination"
+                      variant="team"
+                      className="h-36"
+                    />
+                  </div>
+                </div>
+
+                <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {PILLARS.map((pillar) => {
+                    const st = accentStyles[pillar.accent];
+                    return (
+                      <div
+                        key={pillar.id}
+                        className={`glass-panel rounded-2xl p-6 border border-white/10 ${st.hoverBorder} transition flex flex-col justify-between`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between mb-4">
+                            <span className={`font-mono text-xs font-semibold ${st.text}`}>
+                              PILLAR {pillar.code}
+                            </span>
+                            <span className={`w-2 h-2 rounded-full ${st.dot}`} />
+                          </div>
+                          <h3 className="font-display text-xl font-bold text-white mb-3">
+                            {pillar.title}
+                          </h3>
+                          <p className="text-sm text-gray-300 leading-relaxed">{pillar.summary}</p>
+                        </div>
+                        <div className="mt-6 pt-4 border-t border-white/10 font-mono text-[11px] text-gray-400">
+                          PW IOI · PUNE
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
+            {/* ---------------------------------------------------------------
+                3. INTERACTIVE PROJECT SHOWCASE
+               --------------------------------------------------------------- */}
+            <section
+              id="projects"
+              className="reveal-section max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-16 lg:py-24 border-t border-white/10"
+            >
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+                <div>
+                  <p className="font-mono text-xs uppercase tracking-widest text-cyanpulse mb-2">
+                    02 / SELECTED WORK &amp; BUILDS
+                  </p>
+                  <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white">
+                    Projects &amp; Initiatives
+                  </h2>
+                </div>
+
+                {/* Filter Buttons */}
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Filter projects by domain">
+                  {categories.map((cat) => {
+                    const active = selectedCategory === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setSelectedCategory(cat)}
+                        className={`px-4 py-2 rounded-xl font-mono text-xs transition border ${
+                          active
+                            ? 'bg-amberforge text-black border-amberforge font-semibold'
+                            : 'glass-panel text-gray-300 border-white/10 hover:border-white/25 hover:text-white'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {filteredProjects.map((project) => {
+                  const st = accentStyles[project.accent] || accentStyles.amber;
+                  return (
+                    <article
+                      key={project.id}
+                      onMouseEnter={() => setCursorLabel('INSPECT')}
+                      onMouseLeave={() => setCursorLabel('')}
+                      className={`glass-panel rounded-3xl overflow-hidden border border-white/10 ${st.hoverBorder} ${st.glow} transition flex flex-col`}
+                    >
+                      <VisualFrame
+                        src={project.photoSlot}
+                        caption={project.photoLabel}
+                        variant={
+                          project.category === 'Robotics'
+                            ? 'workbench'
+                            : project.category === 'Content & Film'
+                            ? 'film'
+                            : 'team'
+                        }
+                        className="h-52 rounded-none border-0 border-b border-white/10"
+                      />
+
+                      <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={`font-mono text-[11px] uppercase tracking-wider ${st.text}`}>
+                              {project.tag}
+                            </span>
+                            <span className="font-mono text-xs text-gray-400">{project.category}</span>
+                          </div>
+
+                          <h3 className="font-display text-2xl font-bold text-white">
+                            {project.title}
+                          </h3>
+
+                          <p className="text-sm text-gray-300 leading-relaxed">{project.summary}</p>
+                        </div>
+
+                        <div className="space-y-4">
+                          <div className="flex flex-wrap gap-1.5">
+                            {project.stack.slice(0, 4).map((tech) => (
+                              <span
+                                key={tech}
+                                className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 font-mono text-[11px] text-gray-300"
+                              >
+                                {tech}
+                              </span>
+                            ))}
+                          </div>
+
+                          <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-3">
+                            <button
+                              type="button"
+                              onClick={() => setActiveProject(project)}
+                              className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-medium text-xs transition"
+                            >
+                              Case Details →
+                            </button>
+
+                            <a
+                              href={project.linkUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-mono text-xs text-gray-300 hover:text-amberglow transition"
+                            >
+                              {project.linkLabel} ↗
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* ---------------------------------------------------------------
+                4. EXPERIENCE & LEADERSHIP TIMELINE
+               --------------------------------------------------------------- */}
+            <section
+              id="experience"
+              className="reveal-section max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-16 lg:py-24 border-t border-white/10"
+            >
+              <div className="max-w-2xl mb-12">
+                <p className="font-mono text-xs uppercase tracking-widest text-violetlens mb-2">
+                  03 / EXPERIENCE &amp; LEADERSHIP
+                </p>
+                <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white">
+                  Leadership, Media &amp; Independent Builds
+                </h2>
+              </div>
+
+              <div className="relative space-y-6 before:hidden sm:before:block before:absolute before:left-5 before:top-2 before:bottom-2 before:w-[1px] before:bg-white/15">
+                {EXPERIENCES.map((exp) => {
+                  const st = accentStyles[exp.accent] || accentStyles.amber;
+                  return (
+                    <div key={exp.id} className="relative sm:pl-14">
+                      {/* Timeline Node */}
+                      <span
+                        aria-hidden="true"
+                        className={`hidden sm:flex items-center justify-center w-3.5 h-3.5 rounded-full ${st.dot} ring-4 ring-obsidian absolute left-[14px] top-7`}
+                      />
+
+                      <div className="glass-panel rounded-2xl p-6 border border-white/10 hover:border-white/20 transition">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                          <div>
+                            <span className={`font-mono text-xs uppercase tracking-wider ${st.text}`}>
+                              {exp.type}
+                            </span>
+                            <h3 className="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">
+                              {exp.role}
+                            </h3>
+                          </div>
+                          <span className="font-mono text-xs text-gray-300 px-3 py-1 rounded-full bg-white/5 border border-white/10 w-fit">
+                            {exp.org}
+                          </span>
+                        </div>
+
+                        <ul className="space-y-2 text-sm text-gray-300">
+                          {exp.highlights.map((line, i) => (
+                            <li key={i} className="flex items-start gap-2.5 leading-relaxed">
+                              <span className={`mt-2 w-1.5 h-1.5 rounded-full shrink-0 ${st.dot}`} />
+                              <span>{line}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* ---------------------------------------------------------------
+                5. INTERACTIVE SKILLS ECOSYSTEM
+               --------------------------------------------------------------- */}
+            <section
+              id="skills"
+              className="reveal-section max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-16 lg:py-24 border-t border-white/10"
+            >
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+                <div>
+                  <p className="font-mono text-xs uppercase tracking-widest text-amberforge mb-2">
+                    04 / CAPABILITIES &amp; TOOLING
+                  </p>
+                  <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white">
+                    Interactive Skills Ecosystem
+                  </h2>
+                </div>
+
+                <div className="flex flex-wrap gap-2" role="tablist" aria-label="Skill categories">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeSkillTab === 'all'}
+                    onClick={() => setActiveSkillTab('all')}
+                    className={`px-3.5 py-2 rounded-xl font-mono text-xs border transition ${
+                      activeSkillTab === 'all'
+                        ? 'bg-cyanpulse text-black border-cyanpulse font-semibold'
+                        : 'glass-panel text-gray-300 border-white/10 hover:text-white'
+                    }`}
+                  >
+                    All Clusters
+                  </button>
+                  {SKILL_CLUSTERS.map((cl) => (
+                    <button
+                      key={cl.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeSkillTab === cl.id}
+                      onClick={() => setActiveSkillTab(cl.id)}
+                      className={`px-3.5 py-2 rounded-xl font-mono text-xs border transition ${
+                        activeSkillTab === cl.id
+                          ? 'bg-cyanpulse text-black border-cyanpulse font-semibold'
+                          : 'glass-panel text-gray-300 border-white/10 hover:text-white'
+                      }`}
+                    >
+                      {cl.title}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {visibleSkillClusters.map((cluster) => {
+                  const st = accentStyles[cluster.accent] || accentStyles.cyan;
+                  return (
+                    <div
+                      key={cluster.id}
+                      className={`glass-panel rounded-2xl p-6 border border-white/10 ${st.hoverBorder} transition`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <h3 className="font-display text-xl font-bold text-white">{cluster.title}</h3>
+                        <span className={`w-2 h-2 rounded-full ${st.dot}`} />
+                      </div>
+                      <p className="text-xs text-gray-400 mb-5">{cluster.subtitle}</p>
+
+                      <div className="flex flex-wrap gap-2">
+                        {cluster.items.map((skill) => (
+                          <span
+                            key={skill}
+                            className={`px-3 py-1.5 rounded-xl border text-xs font-mono transition hover:-translate-y-0.5 ${st.pill}`}
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* ---------------------------------------------------------------
+                6. CONTACT & CLOSING SECTION
+               --------------------------------------------------------------- */}
+            <section
+              id="contact"
+              className="reveal-section max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-16 lg:py-24 border-t border-white/10"
+            >
+              <div className="glass-panel rounded-3xl p-8 sm:p-12 border border-white/15 relative overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-24 -bottom-24 w-72 h-72 rounded-full bg-amberforge/15 blur-[100px]"
+                />
+
+                <div className="max-w-3xl relative z-10 space-y-6">
+                  <p className="font-mono text-xs uppercase tracking-widest text-amberforge">
+                    05 / COLLABORATE &amp; CONNECT
+                  </p>
+                  <h2 className="font-display text-3xl sm:text-5xl font-extrabold text-white leading-tight">
+                    Have an interesting idea? Let&apos;s build something worth remembering.
+                  </h2>
+                  <p className="text-gray-300 text-base sm:text-lg leading-relaxed">
+                    Open to robotics builds, product &amp; operations collaborations, technical workshops,
+                    and visual/filmmaking projects out of Pune.
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                    <a
+                      href={PROFILE.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-6 py-3.5 rounded-xl bg-amberforge hover:bg-amberglow text-black font-semibold text-sm transition"
+                    >
+                      Connect on LinkedIn ↗
+                    </a>
+                    <a
+                      href={PROFILE.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-medium text-sm border border-white/15 transition"
+                    >
+                      Explore GitHub ↗
+                    </a>
+                    <button
+                      type="button"
+                      onClick={handleShareLinks}
+                      className="px-5 py-3.5 rounded-xl glass-panel hover:bg-white/10 text-gray-200 font-mono text-xs border border-white/15 transition"
+                    >
+                      {copiedStatus ? '✓ Profile Links Copied' : 'Copy Profile & Links'}
+                    </button>
+                  </div>
+
+                  {copiedStatus && (
+                    <p role="status" className="font-mono text-xs text-cyanpulse">
+                      Copied Sai Shendge’s GitHub and LinkedIn links to clipboard.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </section>
+          </main>
+
+          {/* =================================================================
+              FOOTER
+             ================================================================= */}
+          <footer className="border-t border-white/10 bg-obsidian/90 relative z-10">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-gray-400">
+              <div>
+                © {new Date().getFullYear()} {PROFILE.name} · {PROFILE.location}
+              </div>
+              <div className="flex items-center gap-5">
+                <a
+                  href={PROFILE.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition"
+                >
+                  GitHub
+                </a>
+                <a
+                  href={PROFILE.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition"
+                >
+                  LinkedIn
+                </a>
+                <a href="#top" className="hover:text-amberglow transition">
+                  Back to Top ↑
+                </a>
+              </div>
+            </div>
+          </footer>
+
+          {/* Project Case Study Modal */}
+          <ProjectModal project={activeProject} onClose={() => setActiveProject(null)} />
+        </div>
+      );
+    }
+
+    const rootElement = document.getElementById('root');
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(<App />);
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "sai-shendge-portfolio",
+  "version": "1.0.0",
+  "description": "Interactive portfolio website for Sai Shendge",
+  "scripts": {
+    "dev": "vercel dev",
+    "build": "echo 'Static HTML - no build step needed'",
+    "test": "echo 'No test framework configured'"
+  }
+}
